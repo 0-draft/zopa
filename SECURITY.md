@@ -48,7 +48,10 @@ Every tagged release attaches, for `zopa-<tag>.wasm`:
 
 ```bash
 tag=v0.8.0
-base="https://github.com/kanywst/zopa/releases/download/$tag"
+# releases up to v0.8.0 were built and signed as kanywst/zopa;
+# later releases are signed as dyokto/zopa
+repo=kanywst/zopa
+base="https://github.com/$repo/releases/download/$tag"
 curl -fsSLO \
   "$base/zopa-$tag.wasm" \
   -O "$base/zopa-$tag.wasm.sha256" \
@@ -63,7 +66,7 @@ shasum -a 256 -c "zopa-$tag.wasm.sha256"
 #    Pin the workflow path, not just the repository: a repo-wide regexp
 #    would also accept a signature minted by any other workflow here,
 #    which is a much weaker statement than it looks.
-identity="https://github.com/kanywst/zopa/.github/workflows/release.yml@refs/tags/$tag"
+identity="https://github.com/$repo/.github/workflows/release.yml@refs/tags/$tag"
 verify() {
   cosign verify-blob \
     --bundle "$1.sigstore.json" \
@@ -93,7 +96,7 @@ The fifth asset, `.intoto.jsonl`, is SLSA v1.0 build provenance and is verified 
 ```bash
 slsa-verifier verify-artifact "zopa-$tag.wasm" \
   --provenance-path "zopa-$tag.wasm.intoto.jsonl" \
-  --source-uri github.com/kanywst/zopa \
+  --source-uri "github.com/$repo" \
   --source-tag "$tag"
 ```
 

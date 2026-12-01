@@ -1,6 +1,6 @@
 # Distroless OCI image
 
-Status: **Implemented**, minus the extra payloads. `.github/workflows/oci.yml` publishes a cosign-signed multi-arch distroless image to `ghcr.io/kanywst/zopa` (`:edge` on every push to main, `:<tag>` and `:latest` on tags), carrying `/zopa.wasm` plus `/LICENSE` and `/NOTICE` as of v0.3.1. The `zopa-eval` CLI and the vendored wasmtime this document sketches were deliberately left out to keep the image small; the `Dockerfile` header records that as out of scope rather than done. Tracking: ROADMAP.md → Done in v0.2.0.
+Status: **Implemented**, minus the extra payloads. `.github/workflows/oci.yml` publishes a cosign-signed multi-arch distroless image to `ghcr.io/dyokto/zopa` (`:edge` on every push to main, `:<tag>` and `:latest` on tags), carrying `/zopa.wasm` plus `/LICENSE` and `/NOTICE` as of v0.3.1. The `zopa-eval` CLI and the vendored wasmtime this document sketches were deliberately left out to keep the image small; the `Dockerfile` header records that as out of scope rather than done. Tracking: ROADMAP.md → Done in v0.2.0.
 
 ## Motivation
 
@@ -20,7 +20,7 @@ A small, signed OCI image with the `.wasm` and a tiny CLI for ad-hoc evaluation 
    - `/usr/local/bin/wasmtime` (vendored at a pinned version) for hosts that want to confirm the wasm boots before mounting.
 1. CI workflow `.github/workflows/oci.yml`:
    - Builds on `v*` tags and on `main`.
-   - Pushes to `ghcr.io/kanywst/zopa:<tag>` and `:edge`.
+   - Pushes to `ghcr.io/dyokto/zopa:<tag>` and `:edge`.
    - Multi-arch: `linux/amd64`, `linux/arm64`.
    - Cosign keyless signing of the image manifest, attaching the same SLSA v1.0 provenance generator already used for the wasm.
 1. Image metadata declares the wasm hash and the proxy-wasm ABI version via OCI labels (`org.opencontainers.image.*` plus `tech.zopa.proxy-wasm-version`).
@@ -50,7 +50,7 @@ COPY --from=build /src/zig-out/bin/zopa.wasm    /zopa.wasm
 COPY --from=build /src/zig-out/bin/zopa-eval    /usr/local/bin/zopa-eval
 COPY --from=wasmtime /usr/local/bin/wasmtime    /usr/local/bin/wasmtime
 ENTRYPOINT ["/usr/local/bin/zopa-eval"]
-LABEL org.opencontainers.image.source=https://github.com/kanywst/zopa
+LABEL org.opencontainers.image.source=https://github.com/dyokto/zopa
 LABEL tech.zopa.proxy-wasm-version=0.2.1
 ```
 
@@ -75,13 +75,13 @@ Exit codes mirror the wasm: `0` allow, `1` deny, `2` error. (The inversion vs th
 
 ## API impact
 
-- New release artifact: OCI image at `ghcr.io/kanywst/zopa`.
+- New release artifact: OCI image at `ghcr.io/dyokto/zopa`.
 - New build target `zopa-eval` (CLI only, not part of the wasm).
 - No change to the wasm exports.
 
 ## Test plan
 
-- CI builds the image on every PR (no push), runs `docker run --rm ghcr.io/kanywst/zopa:edge --version` as a smoke test.
+- CI builds the image on every PR (no push), runs `docker run --rm ghcr.io/dyokto/zopa:edge --version` as a smoke test.
 - A `tools/verify-image.sh` script that pulls the latest image, cosign-verifies it, and runs the smoke test. Used in release validation.
 - Conformance harness (see `opa-conformance-harness.md`) gains an optional `--image` mode that runs zopa via the OCI image instead of the host build.
 
