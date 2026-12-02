@@ -4,6 +4,10 @@ All notable changes are recorded here. Format follows [Keep a Changelog][kac]; r
 
 ## [Unreleased]
 
+### Changed
+
+- Repository moved from `kanywst/zopa` to `dyokto/zopa`. GitHub redirects the old URL, and `build.zig.zon` never carried the owner, so clones and `zig fetch` keep working. The next release is signed as `dyokto/zopa`; [SECURITY.md](SECURITY.md) shows which identity to verify for which release. Images built from the next push publish to `ghcr.io/dyokto/zopa`; the `ghcr.io/kanywst/zopa` tags stay where they are.
+
 ## [0.8.0] - 2026-11-24
 
 One feature: Rego's key-value iteration converts.
@@ -316,7 +320,7 @@ First tagged release. Public surface (export names, AST schema, callback semanti
 
 [kac]: https://keepachangelog.com/en/1.1.0/
 [semver]: https://semver.org/spec/v2.0.0.html
-[Unreleased]: https://github.com/kanywst/zopa/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/dyokto/zopa/compare/v0.8.0...HEAD
 [0.8.0]: https://github.com/kanywst/zopa/releases/tag/v0.8.0
 [0.7.0]: https://github.com/kanywst/zopa/releases/tag/v0.7.0
 [0.6.1]: https://github.com/kanywst/zopa/releases/tag/v0.6.1

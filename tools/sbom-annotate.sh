@@ -77,7 +77,7 @@ jq --arg zig "$zig_version" \
       "description": "Authorization engine for proxy-wasm, compiled to wasm32-freestanding",
       "licenses": [{"license": {"id": "Apache-2.0"}}],
       "hashes": [{"alg": "SHA-256", "content": $sha}],
-      "externalReferences": [{"type": "vcs", "url": "https://github.com/kanywst/zopa"}]
+      "externalReferences": [{"type": "vcs", "url": "https://github.com/dyokto/zopa"}]
     }' "$sbom" > "$tmp"
 mv "$tmp" "$sbom"
 

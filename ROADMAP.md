@@ -72,7 +72,7 @@ Four things moved in the ecosystem zopa lives in, and they shape what is worth b
 - **Set/object refs.** `iterItems` resolves refs into JSON objects; `some` / `every` pick `kind: "keys" | "values"` (default keys).
 - **Function calls.** `startswith`, `endswith`, `contains`, `count` via the new `call` AST node.
 - **Multiple policies.** New `Modules` bundle and `package` field on `Module`. `evaluate_addressed(input, ast, package, rule)` wasm export dispatches by `(package, rule)`.
-- **Distroless OCI image.** `Dockerfile` + `.github/workflows/oci.yml` publish a multi-arch, cosign-signed image to `ghcr.io/kanywst/zopa` on every tag.
+- **Distroless OCI image.** `Dockerfile` + `.github/workflows/oci.yml` publish a multi-arch, cosign-signed image to `ghcr.io/dyokto/zopa` on every tag.
 - **Static body-deps analyser.** `src/body_deps.zig` classifies a policy's body usage as `no_body_refs` / `prefix_only` / `full_tree` at configure time (foundation for the streaming runtime below).
 
 ## Near term

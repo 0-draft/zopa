@@ -2,7 +2,7 @@
 
 Tiny, zero-allocation authorization engine for proxy-wasm and the edge. ~75 KB. No GC. No deps.
 
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![CI](https://github.com/kanywst/zopa/actions/workflows/ci.yml/badge.svg)](https://github.com/kanywst/zopa/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kanywst/zopa/badge)](https://securityscorecards.dev/viewer/?uri=github.com/kanywst/zopa) [![Zig](https://img.shields.io/badge/zig-0.17.0-orange.svg)](https://ziglang.org)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![CI](https://github.com/dyokto/zopa/actions/workflows/ci.yml/badge.svg)](https://github.com/dyokto/zopa/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dyokto/zopa/badge)](https://securityscorecards.dev/viewer/?uri=github.com/dyokto/zopa) [![Zig](https://img.shields.io/badge/zig-0.17.0-orange.svg)](https://ziglang.org)
 
 **What it is:** an authorization engine that fits in a proxy-wasm filter, so you can enforce policy at the edge without putting a 40 MB sidecar next to every proxy.
 
@@ -20,11 +20,11 @@ Grab the module and make one decision, in about thirty seconds:
 
 ```bash
 # from a release (cosign-signed, with SLSA provenance)
-curl -fsSLO https://github.com/kanywst/zopa/releases/download/v0.8.0/zopa-v0.8.0.wasm
+curl -fsSLO https://github.com/dyokto/zopa/releases/download/v0.8.0/zopa-v0.8.0.wasm
 mv zopa-v0.8.0.wasm zopa.wasm
 
 # or from the container image, rebuilt on every push to main
-docker create --name zopa ghcr.io/kanywst/zopa:edge && \
+docker create --name zopa ghcr.io/dyokto/zopa:edge && \
   docker cp zopa:/zopa.wasm . && docker rm zopa
 ```
 
