@@ -1,0 +1,16 @@
+{
+  "method": "POST",
+  "path": "/api/v2/orders",
+  "user": {
+    "role": "editor",
+    "perms": [
+      "orders:read",
+      "orders:write",
+      "reports:read"
+    ]
+  },
+  "required_perms": [
+    "orders:read",
+    "orders:write"
+  ]
+}
