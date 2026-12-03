@@ -110,7 +110,7 @@ What you cannot do is write two *non-default* rules that disagree and expect one
 
 ## Expressions
 
-### `value` -- literal
+### `value`: literal
 
 ```json
 { "type": "value", "value": <JSON value> }
@@ -118,7 +118,7 @@ What you cannot do is write two *non-default* rules that disagree and expect one
 
 `<JSON value>` is any JSON scalar or composite. Composites (arrays, objects) are projected to internal `Value` form.
 
-### `ref` -- path lookup
+### `ref`: path lookup
 
 ```json
 { "type": "ref", "path": ["input", "user", "role"] }
@@ -144,7 +144,7 @@ A missing path is *undefined*, treated as `false` in body position -- deny-by-de
 
 Reaching it takes defining `f()`, never calling it (the call site is refused as an unsupported call), and then targeting `f` directly. Recorded here rather than left to be discovered, and pinned by a test that fails if OPA ever starts distinguishing the two.
 
-### `assign` -- bind a name for the rest of the body
+### `assign`: bind a name for the rest of the body
 
 ```json
 { "type": "assign", "var": "role", "value": { "type": "ref", "path": ["input", "user", "role"] } }
@@ -160,7 +160,7 @@ A name may be bound **once per scope**. Binding it twice in one body is `error.D
 
 Only meaningful as a body statement. A body that ends in one still holds, matching Rego (`allow if { x := 1 }` is true), but nested where there is nothing to scope over -- inside `not`, or as the body of a `some` -- it is `error.AssignOutsideBody`, which surfaces as `-1` and denies. Destructuring targets (`[a, b] := ...`) are not supported; `tools/rego2ast.py` refuses them.
 
-### `compare` -- binary comparison
+### `compare`: binary comparison
 
 ```json
 {
@@ -185,7 +185,7 @@ is identical to
 { "type": "compare", "op": "eq", "left": ..., "right": ... }
 ```
 
-### `not` -- negation
+### `not`: negation
 
 ```json
 { "type": "not", "expr": <Expr> }
@@ -201,7 +201,7 @@ Boolean negation of the inner expression. An undefined inner expression is false
 | `not input.user == "mallory"`          | `{}`          | true   | `==` is not a call; its ref is not lifted   |
 | `not input.n > 5`                      | `{}`          | false  | `>` is a builtin call; `input.n` is lifted  |
 
-### `set` -- set literal
+### `set`: set literal
 
 ```json
 { "type": "set", "items": [ <JSON value>, ... ] }
@@ -209,7 +209,7 @@ Boolean negation of the inner expression. An undefined inner expression is false
 
 Used as the `source` of a `some` / `every`, or as a literal compared for equality. Order doesn't matter; duplicates are preserved but ignored by equality.
 
-### `some` -- existential
+### `some`: existential
 
 ```json
 {
@@ -232,7 +232,7 @@ Resolves `source` to an array, set, or object, then evaluates `body` once for ea
 
 `key` is optional and binds a second name to each element's key, as Rego's `some k, v in xs` does: an array's index (a number), an object's key (a string), and for a set the element itself. With `key` present, `var` binds the value, so `kind` defaults to `"values"`; `"kind": "keys"` alongside it is rejected when the AST is built (`error.KindWithKey`), as is a `key` equal to `var` or reassigned in a list body (`error.DuplicateAssignment`) and a non-string `key` (`error.InvalidKey`). A `var`, `key` or `assign` target named `input` is rejected too (`error.ShadowsInput`): a ref opening with `input` always reads the input root, so the binding could never be read, and OPA refuses the name as well.
 
-### `every` -- universal
+### `every`: universal
 
 ```json
 {
@@ -247,7 +247,7 @@ Resolves `source` to an array, set, or object, then evaluates `body` once for ea
 
 Same shape as `some`, but the body must hold for every element. An empty array, set or object yields `true` (vacuous). A source that is undefined or is not a collection makes `every` undefined, as in OPA -- a missing field is not "nothing to check". The body fails, and a negation of it fails too. The same holds for `some`. `kind` and `key` work as for `some`; `tools/rego2ast.py` converts `every k, v in xs` into `key`.
 
-### `in` -- membership
+### `in`: membership
 
 ```json
 { "type": "in", "left": <Expr>, "right": <Expr> }
@@ -255,11 +255,11 @@ Same shape as `some`, but the body must hold for every element. An empty array, 
 
 Rego's `left in right`. True when `right` is an array or set holding an element equal to `left`, or an object holding such a **value** -- Rego tests values, not keys. Any other `right`, including a string, is never a match: membership is not a substring test (that is `contains`). Equality is the same structural comparison `eq` uses, and an explicit `null` is a value like any other: `null in [null]` holds.
 
-Rego spells `in` as a call, so its operands behave like a call's arguments. An undefined operand fails the body, and under `not` it is lifted out of the negation as described for [`not`](#not----negation): `not input.user in input.banned` denies when either field is missing. In value position the node resolves to a boolean.
+Rego spells `in` as a call, so its operands behave like a call's arguments. An undefined operand fails the body, and under `not` it is lifted out of the negation as described for [`not`](#not-negation): `not input.user in input.banned` denies when either field is missing. In value position the node resolves to a boolean.
 
-`tools/rego2ast.py` converts `x in xs` (OPA's `internal.member_2`). The key-value form `k, v in xs` is not converted. A standalone `some x in xs` declaration is a different construct: see [`some`](#some----existential).
+`tools/rego2ast.py` converts `x in xs` (OPA's `internal.member_2`). The key-value form `k, v in xs` is not converted. A standalone `some x in xs` declaration is a different construct: see [`some`](#some-existential).
 
-### `call` -- builtin function
+### `call`: builtin function
 
 ```json
 {
