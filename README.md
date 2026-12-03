@@ -168,7 +168,7 @@ Reaching for the wrong tool costs more than the 75 KB saves:
 
 The five decision exports return `1` (allow), `0` (deny), or `-1` (error). Treat `-1` as deny; it means the input or policy could not be evaluated, which is never a grant. A handle that was never issued, or has already been released, is an error and therefore denies -- including after its slot has been reused by a later `policy_compile`, since a handle carries the generation of the slot it was issued for as well as its index.
 
-**Compile once if you serve traffic.** `evaluate` is handed the AST on every call and cannot know it is the same one as last time, so it re-parses and rebuilds the policy each request -- on the benchmark's RBAC fixture that is 4.5 µs of 5.78. `policy_compile` builds it onto its own arena and hands back a handle; `evaluate_compiled` then does the input parse and the rule walk and nothing else. The host owns the handle and must `policy_release` it; nothing in the module can know when you are done, so a handle you drop leaks the policy for the life of the module, exactly like a `malloc` you never free. This is the arrangement the proxy-wasm path has always used internally.
+**Compile once if you serve traffic.** `evaluate` is handed the AST on every call and cannot know it is the same one as last time, so it re-parses and rebuilds the policy each request -- on the benchmark's RBAC fixture that is 4.7 µs of 6.11. `policy_compile` builds it onto its own arena and hands back a handle; `evaluate_compiled` then does the input parse and the rule walk and nothing else. The host owns the handle and must `policy_release` it; nothing in the module can know when you are done, so a handle you drop leaks the policy for the life of the module, exactly like a `malloc` you never free. This is the arrangement the proxy-wasm path has always used internally.
 
 Buffers passed in must stay alive for the duration of the call -- string values in the parsed tree alias them rather than being copied.
 
@@ -228,7 +228,7 @@ The AST is Rego-shaped JSON. Full reference: [`docs/ast.md`](docs/ast.md).
 ]}
 ```
 
-Supported nodes: `value`, `ref`, `compare` (`eq`/`neq`/`lt`/`lte`/`gt`/`gte`), `not`, `set`, `some`, `every`, `call`, `module`, `modules`, `rule`. The `type` field accepts shorthand for compare ops (`{"type": "eq", ...}` is the same as `{"type": "compare", "op": "eq", ...}`).
+Supported nodes: `value`, `ref`, `assign`, `compare` (`eq`/`neq`/`lt`/`lte`/`gt`/`gte`), `not`, `set`, `some`, `every`, `in`, `call`, `module`, `modules`, `rule`. The `type` field accepts shorthand for compare ops (`{"type": "eq", ...}` is the same as `{"type": "compare", "op": "eq", ...}`).
 
 Builtin functions surfaced via `call`: `startswith`, `endswith`, `contains`, `count`. Object iteration supports `kind: "keys"` (default) or `"values"` on `some` / `every`, and their `body` may be a statement list. Multi-package bundles use `{"type": "modules", "modules": [...]}` and dispatch via `evaluate_addressed(input, ast, package, rule)`.
 
