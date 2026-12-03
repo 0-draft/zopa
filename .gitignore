@@ -38,3 +38,6 @@ node_modules/
 # the row it produces is a latency number, so which cedar-policy built it
 # has to be recoverable.
 bench/native/cedar/target/
+
+# The quick start puts the module here.
+/zopa.wasm

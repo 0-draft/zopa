@@ -11,6 +11,10 @@
     ".venv-test/**",
     ".zig-cache/**",
     "zig-out/**",
-    "node_modules/**"
+    "node_modules/**",
+    "website/node_modules/**",
+    "website/dist/**",
+    "website/public/**",
+    "website/src/content/docs/**"
   ]
 }
