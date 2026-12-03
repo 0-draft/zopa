@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/dyokto/.github/main/assets/projects/zopa.png" width="96" alt="zopa">
+
 # zopa
 
 Tiny, zero-allocation authorization engine for proxy-wasm and the edge. ~75 KB. No GC. No deps.
