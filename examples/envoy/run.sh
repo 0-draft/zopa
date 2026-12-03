@@ -103,7 +103,7 @@ start_envoy() {
     # Wait until the admin /ready endpoint reports LIVE.
     local ready=0
     for _ in $(seq 1 80); do
-        if curl -sf "http://127.0.0.1:$ADMIN_PORT/ready" 2>/dev/null | grep -q LIVE; then
+        if grep -q LIVE <<< "$(curl -sf "http://127.0.0.1:$ADMIN_PORT/ready" 2>/dev/null)"; then
             ready=1
             break
         fi
