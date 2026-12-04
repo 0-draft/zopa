@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced, hidden, at the start of demo/demo.tape: builds the release module
 # into zig-out/bin/zopa.wasm, which demo/decide.mjs loads. Build output goes
 # to a log so a long error cannot scroll the marker out of Wait's view.
