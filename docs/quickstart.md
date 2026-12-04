@@ -50,7 +50,7 @@ In [`request-denied.json`](../examples/decide/request-denied.json) an `editor` s
 "required_perms": ["orders:read", "orders:write"]
 ```
 
-[`decide.mjs`](../examples/decide/decide.mjs) passes both files to the `evaluate` export, prints the decision and exits `0` for allow, `1` for deny and `2` for an error.
+[`decide.mjs`](../examples/decide/decide.mjs) passes both files to the `evaluate` export, prints the decision and exits `0` for allow, `1` for deny and `2` for an error. A script that gates on it must allow only on exit `0` and treat any other code as deny, so that an error never lets a request through.
 
 <!-- test: exit=1 -->
 ```console

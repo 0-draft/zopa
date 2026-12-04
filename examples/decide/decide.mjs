@@ -8,7 +8,8 @@
 //
 // Prints the decision and exits 0 for allow, 1 for deny, 2 for an
 // evaluation error. An error is a deny: zopa could not decide, which is
-// never a grant.
+// never a grant. A caller allows only on exit 0; testing for exit 1 alone
+// would let an error through.
 
 import { readFileSync } from 'node:fs';
 import { argv, exit } from 'node:process';
