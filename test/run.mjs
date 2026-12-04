@@ -1383,6 +1383,25 @@ check(
   check('not in: missing list fails the body', decide({ x: 'a' }, notIn), 0);
 }
 
+// ---------------------------------------------------------------------------
+// examples/decide: the JSON AST the quick start runs, against its requests.
+//     A missing role and an empty required_perms must both deny; the second
+//     needs the count guard, since `every` over [] holds. The Rego source is
+//     test/conformance/fixtures/35_decide_example.json.
+// ---------------------------------------------------------------------------
+{
+  const dir = new URL('../examples/decide/', import.meta.url);
+  const load = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
+  const policy = load('policy.json');
+  const allowed = load('request-allowed.json');
+  check('decide example: allowed request', decide(allowed, policy), 1);
+  check('decide example: denied request', decide(load('request-denied.json'), policy), 0);
+  check('decide example: missing role denies', decide(load('request-no-role.json'), policy), 0);
+  check('decide example: empty required_perms denies', decide(load('request-empty-perms.json'), policy), 0);
+  const { required_perms, ...noPerms } = allowed;
+  check('decide example: missing required_perms denies', decide(noPerms, policy), 0);
+}
+
 if (failed > 0) {
   console.error(`\n${failed} test(s) failed`);
   exit(1);
