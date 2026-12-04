@@ -251,6 +251,16 @@ check(
   freeBuf(a);
   check('invalid input json -> -1', r, -1);
 }
+{
+  // Truncated input, as in the README demo, under a policy that allows
+  // everything: the parse error must still win.
+  const cut = writeBytes(enc.encode('{"method":"DELETE","user":'));
+  const a = writeJson({ type: 'value', value: true });
+  const r = evaluate(cut.ptr, cut.len, a.ptr, a.len);
+  freeBuf(cut);
+  freeBuf(a);
+  check('truncated input json -> -1', r, -1);
+}
 
 // ---------------------------------------------------------------------------
 // 9. surrogate pair round-trip through 𝄞
