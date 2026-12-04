@@ -24,6 +24,7 @@ const { malloc, free, evaluate_addressed, memory } = instance.exports;
 const enc = new TextEncoder();
 function write(bytes) {
   const ptr = malloc(bytes.length);
+  if (ptr === 0) throw new Error('zopa: malloc failed');
   new Uint8Array(memory.buffer, ptr, bytes.length).set(bytes);
   return [ptr, bytes.length];
 }
@@ -35,5 +36,8 @@ const [rp, rl] = write(enc.encode('allow'));
 const decision = evaluate_addressed(ip, il, ap, al, pp, pl, rp, rl);
 for (const ptr of [ip, ap, pp, rp]) free(ptr);
 
-const label = { 1: 'allow', 0: 'deny', [-1]: 'error, so deny' }[decision];
+// Fail closed: only 1 is allow. -1 is truthy in JavaScript, so a host that
+// wrote `if (decision)` would let errors through.
+const allowed = decision === 1;
+const label = allowed ? 'allow' : decision === 0 ? 'deny' : decision === -1 ? 'error, so deny' : 'unknown, so deny';
 console.log(`${decision} ${label}`);

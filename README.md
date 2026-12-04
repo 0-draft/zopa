@@ -18,7 +18,7 @@ Hosts hand it a request input and a policy AST, both as JSON; zopa returns allow
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="demo/demo-dark.gif">
-  <img alt="The release build of zopa.wasm is about 77 KB. With a Rego policy that allows GET, and DELETE only for admins, Node calls the module: an admin's DELETE returns 1 (allow), a guest's DELETE returns 0 (deny), and input that does not parse returns -1 (error, treated as deny)" src="demo/demo-light.gif" width="800">
+  <img alt="The release build of zopa.wasm is 77,225 bytes, the ~75 KB the README quotes. With a Rego policy that allows GET, and DELETE only for admins, Node calls the module: an admin's DELETE returns 1 (allow), a guest's DELETE returns 0 (deny), and input that does not parse returns -1 (error, treated as deny)" src="demo/demo-light.gif" width="800">
 </picture>
 
 ## Quick start
