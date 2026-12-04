@@ -19,35 +19,48 @@ if (argv.length !== 5) {
 }
 const [wasmPath, policyPath, inputPath] = argv.slice(2);
 
-const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {
-  env: {
-    proxy_log: () => 0,
-    proxy_get_buffer_bytes: () => 1,
-    proxy_get_header_map_pairs: () => 1,
-    proxy_get_header_map_value: () => 1,
-    proxy_send_local_response: () => 0,
-  },
-});
-const { malloc, free, evaluate, memory } = instance.exports;
-
-// The files are passed through as bytes: zopa parses the JSON itself,
-// so a file it cannot parse is reported by zopa, not by this script.
-function write(path) {
-  const bytes = readFileSync(path);
-  const ptr = malloc(bytes.length);
-  if (ptr === 0) throw new Error('malloc failed');
-  new Uint8Array(memory.buffer, ptr, bytes.length).set(bytes);
-  return [ptr, bytes.length];
+// Any failure on the way to a decision (unreadable file, malloc, a wasm
+// trap) exits 2, so a caller can tell "zopa could not decide" from a deny.
+function fail(err) {
+  console.error(`error: ${err.message}`);
+  console.log('error: treated as deny');
+  exit(2);
 }
 
-const [ip, il] = write(inputPath);
-const [ap, al] = write(policyPath);
 let result;
 try {
-  result = evaluate(ip, il, ap, al);
-} finally {
-  free(ip);
-  free(ap);
+  const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {
+    env: {
+      proxy_log: () => 0,
+      proxy_get_buffer_bytes: () => 1,
+      proxy_get_header_map_pairs: () => 1,
+      proxy_get_header_map_value: () => 1,
+      proxy_send_local_response: () => 0,
+    },
+  });
+  const { malloc, free, evaluate, memory } = instance.exports;
+
+  // The files are passed through as bytes: zopa parses the JSON itself,
+  // so a file it cannot parse is reported by zopa, not by this script.
+  const write = (path) => {
+    const bytes = readFileSync(path);
+    const ptr = malloc(bytes.length);
+    if (ptr === 0) throw new Error('malloc failed');
+    new Uint8Array(memory.buffer, ptr, bytes.length).set(bytes);
+    return [ptr, bytes.length];
+  };
+
+  const buffers = [];
+  try {
+    buffers.push(write(inputPath));
+    buffers.push(write(policyPath));
+    const [[ip, il], [ap, al]] = buffers;
+    result = evaluate(ip, il, ap, al);
+  } finally {
+    for (const [ptr] of buffers) free(ptr);
+  }
+} catch (err) {
+  fail(err);
 }
 
 switch (result) {

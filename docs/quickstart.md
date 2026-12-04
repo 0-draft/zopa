@@ -73,6 +73,16 @@ $ node examples/decide/decide.mjs zopa.wasm examples/decide/policy.json examples
 allow
 ```
 
+## A request with no role
+
+[`request-no-role.json`](../examples/decide/request-no-role.json) is the allowed request without `user.role`. In Rego, `input.user.role != "suspended"` is undefined when `role` is missing, so the rule does not hold. The JSON policy uses a `compare` with `neq`, which behaves the same way; a `not` around an `eq` would hold for a missing role and allow the request.
+
+<!-- test: exit=1 -->
+```console
+$ node examples/decide/decide.mjs zopa.wasm examples/decide/policy.json examples/decide/request-no-role.json
+deny
+```
+
 ## An input it cannot parse
 
 Anything zopa cannot parse or evaluate returns `-1`, which a host must treat as deny. Passing a Markdown file as the input:

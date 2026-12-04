@@ -32,21 +32,19 @@
           ]
         },
         {
-          "type": "not",
-          "expr": {
-            "type": "eq",
-            "left": {
-              "type": "ref",
-              "path": [
-                "input",
-                "user",
-                "role"
-              ]
-            },
-            "right": {
-              "type": "value",
-              "value": "suspended"
-            }
+          "type": "compare",
+          "op": "neq",
+          "left": {
+            "type": "ref",
+            "path": [
+              "input",
+              "user",
+              "role"
+            ]
+          },
+          "right": {
+            "type": "value",
+            "value": "suspended"
           }
         },
         {
