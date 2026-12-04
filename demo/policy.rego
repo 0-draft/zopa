@@ -1,0 +1,10 @@
+package authz
+
+default allow := false
+
+allow if input.method == "GET"
+
+allow if {
+	input.method == "DELETE"
+	input.user.role == "admin"
+}

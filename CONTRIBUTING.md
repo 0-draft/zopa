@@ -16,6 +16,8 @@ zig build           # builds zig-out/bin/zopa.wasm
 zig build test      # runs the Node integration suite
 ```
 
+The README demo is `demo/demo.tape`. If a change alters what it shows, re-render it with `demo/render.sh` (needs vhs v0.12.1) and commit `demo/demo-dark.gif` and `demo/demo-light.gif`.
+
 For the optional wasmtime suite:
 
 ```bash
