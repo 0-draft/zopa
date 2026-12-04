@@ -1400,6 +1400,11 @@ check(
   check('decide example: empty required_perms denies', decide(load('request-empty-perms.json'), policy), 0);
   const { required_perms, ...noPerms } = allowed;
   check('decide example: missing required_perms denies', decide(noPerms, policy), 0);
+  const suspended = { ...allowed, user: { ...allowed.user, role: 'suspended' } };
+  check('decide example: suspended role denies', decide(suspended, policy), 0);
+  check('decide example: path outside /api/ denies', decide({ ...allowed, path: '/admin/users' }, policy), 0);
+  const { perms, ...userNoPerms } = allowed.user;
+  check('decide example: missing user.perms denies', decide({ ...allowed, user: userNoPerms }, policy), 0);
 }
 
 if (failed > 0) {

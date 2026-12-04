@@ -88,6 +88,58 @@
         }
       },
       "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "role": "suspended",
+          "perms": [
+            "orders:read",
+            "orders:write",
+            "reports:read"
+          ]
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/admin/users",
+        "user": {
+          "role": "editor",
+          "perms": [
+            "orders:read",
+            "orders:write",
+            "reports:read"
+          ]
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "role": "editor"
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 0
     }
   ]
 }
