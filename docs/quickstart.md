@@ -41,7 +41,7 @@ $ cp zig-out/bin/zopa.wasm .
 
 ## A request the policy denies
 
-[`policy.json`](../examples/decide/policy.json) is a default-deny rule written as zopa's JSON AST; [`policy.rego`](../examples/decide/policy.rego) is the same policy in Rego. It allows a request when the path starts with `/api/`, the role is not `suspended`, and every entry in `required_perms` is among the user's `perms`.
+[`policy.json`](../examples/decide/policy.json) is a default-deny rule written as zopa's JSON AST; [`policy.rego`](../examples/decide/policy.rego) is the same policy in Rego. It allows a request when the path starts with `/api/`, the role is not `suspended`, and `required_perms` is not empty, and every entry in it is among the user's `perms`.
 
 In [`request-denied.json`](../examples/decide/request-denied.json) an `editor` sends `POST /api/v2/orders`, which requires `orders:read` and `orders:write`, but holds only `orders:read` and `reports:read`:
 
@@ -80,6 +80,16 @@ allow
 <!-- test: exit=1 -->
 ```console
 $ node examples/decide/decide.mjs zopa.wasm examples/decide/policy.json examples/decide/request-no-role.json
+deny
+```
+
+## A request that requires nothing
+
+[`request-empty-perms.json`](../examples/decide/request-empty-perms.json) is the allowed request with `required_perms` set to `[]`. `every` over an empty list holds, so without a guard the rule would allow it whatever the user's `perms`. Both policies check `count(input.required_perms) > 0` first:
+
+<!-- test: exit=1 -->
+```console
+$ node examples/decide/decide.mjs zopa.wasm examples/decide/policy.json examples/decide/request-empty-perms.json
 deny
 ```
 

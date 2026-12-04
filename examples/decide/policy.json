@@ -48,6 +48,27 @@
           }
         },
         {
+          "type": "compare",
+          "op": "gt",
+          "left": {
+            "type": "call",
+            "name": "count",
+            "args": [
+              {
+                "type": "ref",
+                "path": [
+                  "input",
+                  "required_perms"
+                ]
+              }
+            ]
+          },
+          "right": {
+            "type": "value",
+            "value": 0
+          }
+        },
+        {
           "type": "every",
           "var": "required",
           "source": {
