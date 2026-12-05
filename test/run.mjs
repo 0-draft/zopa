@@ -1463,6 +1463,43 @@ check(
   for (const b of [allowAll, allowAllModule, pkg, rule]) freeBuf(b);
   check(`every truncated prefix (${cuts}) -> -1, every whole document -> 1 [${bad.join(' ')}]`, bad.length, 0);
 }
+{
+  // The policy crosses the same host-buffer path. A module that allows
+  // only when a later rule or field is read, cut anywhere, must not turn
+  // into one that allows: every proper prefix is -1, through both entry
+  // points, against an input the whole policy allows.
+  const input = writeJson({ method: 'GET', user: { role: 'é𝄞' } });
+  const pkg = writeBytes(enc.encode('authz'));
+  const rule = writeBytes(enc.encode('allow'));
+  const asts = [
+    // Trailing whitespace trimmed: a cut that only drops whitespace is
+    // still the whole document.
+    enc.encode(readFileSync(new URL('../demo/policy.json', import.meta.url), 'utf8').trimEnd()),
+    enc.encode('{"type":"value","value":true}'),
+  ];
+  const bad = [];
+  let cuts = 0;
+  const run = (bytes, addressed) => {
+    const a = writeBytes(bytes);
+    const r = addressed
+      ? evaluate_addressed(input.ptr, input.len, a.ptr, a.len, pkg.ptr, pkg.len, rule.ptr, rule.len)
+      : evaluate(input.ptr, input.len, a.ptr, a.len);
+    freeBuf(a);
+    return r;
+  };
+  for (const [i, ast] of asts.entries()) {
+    const addressed = i === 0;
+    const w = run(ast, addressed);
+    if (w !== 1) bad.push(`whole(${ast.length}):${w}`);
+    for (let n = 1; n < ast.length; n++) {
+      const r = run(ast.subarray(0, n), addressed);
+      cuts++;
+      if (r !== -1) bad.push(`${n}/${ast.length}:${r}`);
+    }
+  }
+  for (const b of [input, pkg, rule]) freeBuf(b);
+  check(`every truncated policy (${cuts}) -> -1, every whole policy -> 1 [${bad.join(' ')}]`, bad.length, 0);
+}
 
 // ---------------------------------------------------------------------------
 // the README demo: demo/decide.mjs on the three inputs the GIF shows
