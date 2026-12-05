@@ -29,10 +29,19 @@ jobs:
       - name: zig build (release-small)
         run: zig build --release=small
 
+      # The README quotes ~75 KB. Fail well before that number stops being
+      # true; raise the ceiling in the same PR that updates the README.
       - name: report wasm size
+        env:
+          MAX_WASM_BYTES: "81920"
         run: |
           ls -l zig-out/bin/zopa.wasm
-          wc -c zig-out/bin/zopa.wasm
+          size=$(wc -c < zig-out/bin/zopa.wasm)
+          echo "zopa.wasm: ${size} bytes (ceiling ${MAX_WASM_BYTES})"
+          if [ "$size" -gt "$MAX_WASM_BYTES" ]; then
+            echo "::error::zopa.wasm is ${size} bytes, over the ${MAX_WASM_BYTES}-byte ceiling"
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.os == 'ubuntu-latest'
