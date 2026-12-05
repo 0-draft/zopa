@@ -16,6 +16,11 @@ Hosts hand it a request input and a policy AST, both as JSON; zopa returns allow
 
 [pw]: https://github.com/proxy-wasm/spec
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="demo/demo-dark.gif">
+  <img alt="wc -c shows the size of the release build of zopa.wasm, about 75 KB. With a Rego policy that allows GET, and DELETE only for admins, Node calls the module: an admin's DELETE returns 1 (allow), a guest's DELETE returns 0 (deny), and input that does not parse returns -1 (error, treated as deny)" src="demo/demo-light.gif" width="800">
+</picture>
+
 ## Quick start
 
 The [quick start](docs/quickstart.md) runs one denied and one allowed request through the module with the runner in [examples/decide/](examples/decide/), and CI runs it as written. Docs site: <https://dyokto.github.io/zopa/>.

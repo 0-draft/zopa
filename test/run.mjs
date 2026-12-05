@@ -251,6 +251,16 @@ check(
   freeBuf(a);
   check('invalid input json -> -1', r, -1);
 }
+{
+  // Truncated input, as in the README demo, under a policy that allows
+  // everything: the parse error must still win.
+  const cut = writeBytes(enc.encode('{"method":"DELETE","user":'));
+  const a = writeJson({ type: 'value', value: true });
+  const r = evaluate(cut.ptr, cut.len, a.ptr, a.len);
+  freeBuf(cut);
+  freeBuf(a);
+  check('truncated input json -> -1', r, -1);
+}
 
 // ---------------------------------------------------------------------------
 // 9. surrogate pair round-trip through 𝄞
@@ -1405,6 +1415,148 @@ check(
   check('decide example: path outside /api/ denies', decide({ ...allowed, path: '/admin/users' }, policy), 0);
   const { perms, ...userNoPerms } = allowed.user;
   check('decide example: missing user.perms denies', decide({ ...allowed, user: userNoPerms }, policy), 0);
+}
+
+// ---------------------------------------------------------------------------
+// truncated input never decides. Every proper prefix of a valid
+//     document, cut at every byte (inside a string, an escape, a raw
+//     2- or 4-byte UTF-8 sequence, a number, a literal, after a duplicate
+//     key), under a policy that allows everything, through both entry
+//     points. A prefix that parsed far enough to reach the policy would be
+//     a bypass. Top-level literals and strings are swept too; a top-level
+//     number is not, since `1` is a valid prefix of `12`.
+// ---------------------------------------------------------------------------
+{
+  const docs = [
+    '{"method":"DELETE","user":{"role":"guest","role":"admin","tag":"a\\"b\\u00e9","é𝄞":"é𝄞","n":-1.5e2,"ok":true,"no":false,"z":null},"xs":[1,2]}',
+    'true',
+    'false',
+    'null',
+    '"é𝄞"',
+  ].map((d) => enc.encode(d));
+  const allowAll = writeJson({ type: 'value', value: true });
+  const allowAllModule = writeJson({
+    type: 'module',
+    package: 'authz',
+    rules: [{ type: 'rule', name: 'allow', body: [{ type: 'value', value: true }] }],
+  });
+  const pkg = writeBytes(enc.encode('authz'));
+  const rule = writeBytes(enc.encode('allow'));
+  const bad = [];
+  let cuts = 0;
+  for (const doc of docs) {
+    const whole = writeBytes(doc);
+    const w1 = evaluate(whole.ptr, whole.len, allowAll.ptr, allowAll.len);
+    const w2 = evaluate_addressed(whole.ptr, whole.len, allowAllModule.ptr, allowAllModule.len, pkg.ptr, pkg.len, rule.ptr, rule.len);
+    freeBuf(whole);
+    // The whole document decides, so the sweep cannot pass by denying all.
+    if (w1 !== 1 || w2 !== 1) bad.push(`whole(${doc.length}):${w1}/${w2}`);
+    for (let n = 1; n < doc.length; n++) {
+      const cut = writeBytes(doc.subarray(0, n));
+      const r1 = evaluate(cut.ptr, cut.len, allowAll.ptr, allowAll.len);
+      const r2 = evaluate_addressed(cut.ptr, cut.len, allowAllModule.ptr, allowAllModule.len, pkg.ptr, pkg.len, rule.ptr, rule.len);
+      freeBuf(cut);
+      cuts++;
+      if (r1 !== -1 || r2 !== -1) bad.push(`${n}/${doc.length}:${r1}/${r2}`);
+    }
+  }
+  {
+    // The object above repeats "role": guest, then admin. The last value
+    // wins, as in OPA (test/conformance/fixtures/25_duplicate_keys.json),
+    // so a policy that reads the role sees admin.
+    const isAdmin = writeJson({
+      type: 'compare', op: 'eq',
+      left: { type: 'ref', path: ['input', 'user', 'role'] },
+      right: { type: 'value', value: 'admin' },
+    });
+    const whole = writeBytes(docs[0]);
+    check('duplicate key in the swept document: last value wins', evaluate(whole.ptr, whole.len, isAdmin.ptr, isAdmin.len), 1);
+    freeBuf(whole);
+    freeBuf(isAdmin);
+  }
+  for (const b of [allowAll, allowAllModule, pkg, rule]) freeBuf(b);
+  check(`every truncated prefix (${cuts}) -> -1, every whole document -> 1 [${bad.join(' ')}]`, bad.length, 0);
+}
+{
+  // The policy crosses the same host-buffer path. A module that allows
+  // only when a later rule or field is read, cut anywhere, must not turn
+  // into one that allows: every proper prefix is -1, through both entry
+  // points, against an input the whole policy allows.
+  const input = writeJson({ method: 'GET', user: { role: 'é𝄞' } });
+  const pkg = writeBytes(enc.encode('authz'));
+  const rule = writeBytes(enc.encode('allow'));
+  // The first is demo/policy.rego's AST, inlined so the sweep does not
+  // depend on a demo asset: allow GET, or DELETE for admins.
+  const eq = (path, value) => ({
+    type: 'compare', op: 'eq', left: { type: 'ref', path }, right: { type: 'value', value },
+  });
+  const asts = [
+    JSON.stringify({
+      type: 'module',
+      package: 'authz',
+      rules: [
+        { type: 'rule', name: 'allow', default: true, value: { type: 'value', value: false } },
+        { type: 'rule', name: 'allow', body: [eq(['input', 'method'], 'GET')] },
+        { type: 'rule', name: 'allow', body: [eq(['input', 'method'], 'DELETE'), eq(['input', 'user', 'role'], 'admin')] },
+      ],
+    }),
+    '{"type":"value","value":true}',
+  ].map((a) => enc.encode(a));
+  const bad = [];
+  let cuts = 0;
+  const run = (bytes, addressed) => {
+    const a = writeBytes(bytes);
+    const r = addressed
+      ? evaluate_addressed(input.ptr, input.len, a.ptr, a.len, pkg.ptr, pkg.len, rule.ptr, rule.len)
+      : evaluate(input.ptr, input.len, a.ptr, a.len);
+    freeBuf(a);
+    return r;
+  };
+  for (const [i, ast] of asts.entries()) {
+    const addressed = i === 0;
+    const w = run(ast, addressed);
+    if (w !== 1) bad.push(`whole(${ast.length}):${w}`);
+    for (let n = 1; n < ast.length; n++) {
+      const r = run(ast.subarray(0, n), addressed);
+      cuts++;
+      if (r !== -1) bad.push(`${n}/${ast.length}:${r}`);
+    }
+  }
+  for (const b of [input, pkg, rule]) freeBuf(b);
+  check(`every truncated policy (${cuts}) -> -1, every whole policy -> 1 [${bad.join(' ')}]`, bad.length, 0);
+}
+
+// ---------------------------------------------------------------------------
+// the README demo: demo/decide.mjs on the three inputs the GIF shows
+//     prints 1, 0 and -1, and demo/policy.json is still what
+//     tools/rego2ast.py makes of demo/policy.rego (when opa is installed;
+//     the test (node) CI job installs it). decide.mjs gets the module this
+//     harness loaded through ZOPA_WASM.
+// ---------------------------------------------------------------------------
+{
+  const { execFileSync } = await import('node:child_process');
+  const { resolve } = await import('node:path');
+  const root = new URL('..', import.meta.url);
+  const env = { ...process.env, ZOPA_WASM: resolve(wasmPath) };
+  const demoDecide = (input) =>
+    execFileSync('node', ['demo/decide.mjs', input], { cwd: root, env, encoding: 'utf8' }).split(' ')[0];
+  check('demo: admin DELETE', demoDecide('{"method":"DELETE","user":{"role":"admin"}}'), '1');
+  check('demo: guest DELETE', demoDecide('{"method":"DELETE","user":{"role":"guest"}}'), '0');
+  check('demo: truncated input', demoDecide('{"method":"DELETE","user":'), '-1');
+
+  let rego;
+  try {
+    rego = execFileSync('opa', ['parse', 'demo/policy.rego', '--format', 'json'], { cwd: root });
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    console.log('SKIP  demo: policy.json matches policy.rego (opa not installed)');
+  }
+  if (rego !== undefined) {
+    const ast = execFileSync('python3', ['tools/rego2ast.py'], { cwd: root, input: rego, encoding: 'utf8' });
+    const want = JSON.stringify(JSON.parse(ast));
+    const got = JSON.stringify(JSON.parse(readFileSync(new URL('demo/policy.json', root), 'utf8')));
+    check('demo: policy.json matches policy.rego', got === want, true);
+  }
 }
 
 if (failed > 0) {

@@ -41,3 +41,4 @@ bench/native/cedar/target/
 
 # The quick start puts the module here.
 /zopa.wasm
+demo/.render-*.tape
