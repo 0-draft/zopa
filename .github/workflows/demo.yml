@@ -1,9 +1,11 @@
 # Renders the README demo (demo/demo.tape, see dyokto/.github demo-kit) on
 # pull requests that touch it or the code it runs, and uploads the GIFs so a
-# reviewer can watch them. The render fails when the demo's setup fails or a
-# command does not return to the prompt, so a demo that drifted from the code
-# breaks this job. CI never commits: the GIFs in the repository come from
-# demo/render.sh, run by the author of the pull request.
+# reviewer can watch them. The render fails only when the demo's setup fails
+# or a command does not return to the prompt: it does not read what the
+# commands print. The decisions the GIF shows (1, 0, -1) are asserted by
+# test/run.mjs, which runs demo/decide.mjs on the same inputs. CI never
+# commits: the GIFs in the repository come from demo/render.sh, run by the
+# author of the pull request.
 name: demo
 
 on:
