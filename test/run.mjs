@@ -1460,6 +1460,20 @@ check(
       if (r1 !== -1 || r2 !== -1) bad.push(`${n}/${doc.length}:${r1}/${r2}`);
     }
   }
+  {
+    // The object above repeats "role": guest, then admin. The last value
+    // wins, as in OPA (test/conformance/fixtures/25_duplicate_keys.json),
+    // so a policy that reads the role sees admin.
+    const isAdmin = writeJson({
+      type: 'compare', op: 'eq',
+      left: { type: 'ref', path: ['input', 'user', 'role'] },
+      right: { type: 'value', value: 'admin' },
+    });
+    const whole = writeBytes(docs[0]);
+    check('duplicate key in the swept document: last value wins', evaluate(whole.ptr, whole.len, isAdmin.ptr, isAdmin.len), 1);
+    freeBuf(whole);
+    freeBuf(isAdmin);
+  }
   for (const b of [allowAll, allowAllModule, pkg, rule]) freeBuf(b);
   check(`every truncated prefix (${cuts}) -> -1, every whole document -> 1 [${bad.join(' ')}]`, bad.length, 0);
 }
@@ -1471,12 +1485,23 @@ check(
   const input = writeJson({ method: 'GET', user: { role: 'é𝄞' } });
   const pkg = writeBytes(enc.encode('authz'));
   const rule = writeBytes(enc.encode('allow'));
+  // The first is demo/policy.rego's AST, inlined so the sweep does not
+  // depend on a demo asset: allow GET, or DELETE for admins.
+  const eq = (path, value) => ({
+    type: 'compare', op: 'eq', left: { type: 'ref', path }, right: { type: 'value', value },
+  });
   const asts = [
-    // Trailing whitespace trimmed: a cut that only drops whitespace is
-    // still the whole document.
-    enc.encode(readFileSync(new URL('../demo/policy.json', import.meta.url), 'utf8').trimEnd()),
-    enc.encode('{"type":"value","value":true}'),
-  ];
+    JSON.stringify({
+      type: 'module',
+      package: 'authz',
+      rules: [
+        { type: 'rule', name: 'allow', default: true, value: { type: 'value', value: false } },
+        { type: 'rule', name: 'allow', body: [eq(['input', 'method'], 'GET')] },
+        { type: 'rule', name: 'allow', body: [eq(['input', 'method'], 'DELETE'), eq(['input', 'user', 'role'], 'admin')] },
+      ],
+    }),
+    '{"type":"value","value":true}',
+  ].map((a) => enc.encode(a));
   const bad = [];
   let cuts = 0;
   const run = (bytes, addressed) => {
@@ -1504,15 +1529,17 @@ check(
 // ---------------------------------------------------------------------------
 // the README demo: demo/decide.mjs on the three inputs the GIF shows
 //     prints 1, 0 and -1, and demo/policy.json is still what
-//     tools/rego2ast.py makes of demo/policy.rego (when opa is installed).
-//     decide.mjs loads zig-out/bin/zopa.wasm, so this runs only on the
-//     default artifact.
+//     tools/rego2ast.py makes of demo/policy.rego (when opa is installed;
+//     the test (node) CI job installs it). decide.mjs gets the module this
+//     harness loaded through ZOPA_WASM.
 // ---------------------------------------------------------------------------
-if (argv[2] === undefined) {
+{
   const { execFileSync } = await import('node:child_process');
+  const { resolve } = await import('node:path');
   const root = new URL('..', import.meta.url);
+  const env = { ...process.env, ZOPA_WASM: resolve(wasmPath) };
   const demoDecide = (input) =>
-    execFileSync('node', ['demo/decide.mjs', input], { cwd: root, encoding: 'utf8' }).split(' ')[0];
+    execFileSync('node', ['demo/decide.mjs', input], { cwd: root, env, encoding: 'utf8' }).split(' ')[0];
   check('demo: admin DELETE', demoDecide('{"method":"DELETE","user":{"role":"admin"}}'), '1');
   check('demo: guest DELETE', demoDecide('{"method":"DELETE","user":{"role":"guest"}}'), '0');
   check('demo: truncated input', demoDecide('{"method":"DELETE","user":'), '-1');
