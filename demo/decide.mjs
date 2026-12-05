@@ -7,10 +7,11 @@
 //   opa parse demo/policy.rego --format json | python3 tools/rego2ast.py
 //
 //   node demo/decide.mjs '<input json>'
+//   ZOPA_WASM=path/to.wasm node demo/decide.mjs '<input json>'
 import { readFileSync } from 'node:fs';
 
 const { instance } = await WebAssembly.instantiate(
-  readFileSync(new URL('../zig-out/bin/zopa.wasm', import.meta.url)),
+  readFileSync(process.env.ZOPA_WASM ?? new URL('../zig-out/bin/zopa.wasm', import.meta.url)),
   { env: {
       proxy_log: () => 0,
       proxy_get_buffer_bytes: () => 1,
