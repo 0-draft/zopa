@@ -29,11 +29,12 @@ jobs:
       - name: zig build (release-small)
         run: zig build --release=small
 
-      # The README quotes ~75 KB. Fail well before that number stops being
-      # true; raise the ceiling in the same PR that updates the README.
+      # The README quotes ~75 KB; release-small measured 77,225 bytes on
+      # zig 0.17.0 when this ceiling was set, so it leaves ~1.5 KB of
+      # headroom. Raise it in the same PR that explains the growth.
       - name: report wasm size
         env:
-          MAX_WASM_BYTES: "81920"
+          MAX_WASM_BYTES: "78848"
         run: |
           ls -l zig-out/bin/zopa.wasm
           size=$(wc -c < zig-out/bin/zopa.wasm)
@@ -164,6 +165,25 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+
+      # test/run.mjs checks demo/policy.json against demo/policy.rego
+      # with opa and skips that check without it.
+      - name: install opa
+        env:
+          OPA_VERSION: "1.16.1"
+          # Published as opa_linux_amd64_static.sha256 on the upstream
+          # release. Verified before the binary is made executable: this
+          # job downloads a binary and runs it, so an unverified fetch is
+          # arbitrary code execution in CI on whatever the CDN serves.
+          # Same pattern the envoy job already uses.
+          OPA_SHA256: "dc00b1c32c52f1557f7f127940bc3f1de6c507fdfbe0446f19d3b19ca5786494"
+        run: |
+          set -euo pipefail
+          url="https://openpolicyagent.org/downloads/v${OPA_VERSION}/opa_linux_amd64_static"
+          curl -fsSL -o /tmp/opa "$url"
+          echo "${OPA_SHA256}  /tmp/opa" | sha256sum -c -
+          sudo install -m 0755 /tmp/opa /usr/local/bin/opa
+          opa version
 
       - name: zig build test
         run: zig build test
