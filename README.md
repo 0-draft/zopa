@@ -18,6 +18,8 @@ Hosts hand it a request input and a policy AST, both as JSON; zopa returns allow
 
 ## Quick start
 
+The [quick start](docs/quickstart.md) runs one denied and one allowed request through the module with the runner in [examples/decide/](examples/decide/), and CI runs it as written. Docs site: <https://dyokto.github.io/zopa/>.
+
 Grab the module and make one decision, in about thirty seconds:
 
 ```bash

@@ -1,0 +1,112 @@
+{
+  "type": "module",
+  "rules": [
+    {
+      "type": "rule",
+      "name": "allow",
+      "default": true,
+      "value": {
+        "type": "value",
+        "value": false
+      }
+    },
+    {
+      "type": "rule",
+      "name": "allow",
+      "body": [
+        {
+          "type": "call",
+          "name": "startswith",
+          "args": [
+            {
+              "type": "ref",
+              "path": [
+                "input",
+                "path"
+              ]
+            },
+            {
+              "type": "value",
+              "value": "/api/"
+            }
+          ]
+        },
+        {
+          "type": "compare",
+          "op": "neq",
+          "left": {
+            "type": "ref",
+            "path": [
+              "input",
+              "user",
+              "role"
+            ]
+          },
+          "right": {
+            "type": "value",
+            "value": "suspended"
+          }
+        },
+        {
+          "type": "compare",
+          "op": "gt",
+          "left": {
+            "type": "call",
+            "name": "count",
+            "args": [
+              {
+                "type": "ref",
+                "path": [
+                  "input",
+                  "required_perms"
+                ]
+              }
+            ]
+          },
+          "right": {
+            "type": "value",
+            "value": 0
+          }
+        },
+        {
+          "type": "every",
+          "var": "required",
+          "source": {
+            "type": "ref",
+            "path": [
+              "input",
+              "required_perms"
+            ]
+          },
+          "body": {
+            "type": "some",
+            "var": "granted",
+            "source": {
+              "type": "ref",
+              "path": [
+                "input",
+                "user",
+                "perms"
+              ]
+            },
+            "body": {
+              "type": "eq",
+              "left": {
+                "type": "ref",
+                "path": [
+                  "granted"
+                ]
+              },
+              "right": {
+                "type": "ref",
+                "path": [
+                  "required"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

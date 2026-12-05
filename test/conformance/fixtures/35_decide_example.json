@@ -1,0 +1,145 @@
+{
+  "name": "decide_example",
+  "note": "The policy in examples/decide/, which the quick start tells readers to copy. Two of its denials rest on fail-closed semantics: `input.user.role != \"suspended\"` is undefined when `role` is missing, and `every` over an empty `required_perms` would hold, so the rule checks `count(input.required_perms) > 0` first. test/run.mjs runs the hand-written JSON AST in examples/decide/policy.json against the same requests.",
+  "rego": "package authz\n\ndefault allow = false\n\nallow if {\n\tstartswith(input.path, \"/api/\")\n\tinput.user.role != \"suspended\"\n\tcount(input.required_perms) > 0\n\tevery required in input.required_perms {\n\t\tsome granted in input.user.perms\n\t\tgranted == required\n\t}\n}\n",
+  "cases": [
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "role": "editor",
+          "perms": [
+            "orders:read",
+            "orders:write",
+            "reports:read"
+          ]
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "role": "editor",
+          "perms": [
+            "orders:read",
+            "reports:read"
+          ]
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "perms": [
+            "orders:read",
+            "orders:write",
+            "reports:read"
+          ]
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "role": "editor",
+          "perms": [
+            "orders:read",
+            "orders:write",
+            "reports:read"
+          ]
+        },
+        "required_perms": []
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "role": "editor",
+          "perms": [
+            "orders:read",
+            "orders:write",
+            "reports:read"
+          ]
+        }
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "role": "suspended",
+          "perms": [
+            "orders:read",
+            "orders:write",
+            "reports:read"
+          ]
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/admin/users",
+        "user": {
+          "role": "editor",
+          "perms": [
+            "orders:read",
+            "orders:write",
+            "reports:read"
+          ]
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "method": "POST",
+        "path": "/api/v2/orders",
+        "user": {
+          "role": "editor"
+        },
+        "required_perms": [
+          "orders:read",
+          "orders:write"
+        ]
+      },
+      "expected": 0
+    }
+  ]
+}
