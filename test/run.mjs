@@ -1417,6 +1417,76 @@ check(
   check('decide example: missing user.perms denies', decide({ ...allowed, user: userNoPerms }, policy), 0);
 }
 
+// ---------------------------------------------------------------------------
+// 15. truncated input never decides. Every proper prefix of a valid
+//     document, cut anywhere (inside a string, an escape, a number, a
+//     literal), under a policy that allows everything, through both
+//     entry points. A prefix that parsed far enough to reach the policy
+//     would be a bypass.
+// ---------------------------------------------------------------------------
+{
+  const doc = enc.encode(
+    '{"method":"DELETE","user":{"role":"admin","tag":"a\\"b\\u00e9","n":-1.5e2,"ok":true,"no":false,"z":null},"xs":[1,2]}',
+  );
+  const allowAll = writeJson({ type: 'value', value: true });
+  const allowAllModule = writeJson({
+    type: 'module',
+    package: 'authz',
+    rules: [{ type: 'rule', name: 'allow', body: [{ type: 'value', value: true }] }],
+  });
+  const pkg = writeBytes(enc.encode('authz'));
+  const rule = writeBytes(enc.encode('allow'));
+  const whole = writeBytes(doc);
+  check('allow-all policy allows the whole document (evaluate)', evaluate(whole.ptr, whole.len, allowAll.ptr, allowAll.len), 1);
+  check(
+    'allow-all policy allows the whole document (evaluate_addressed)',
+    evaluate_addressed(whole.ptr, whole.len, allowAllModule.ptr, allowAllModule.len, pkg.ptr, pkg.len, rule.ptr, rule.len),
+    1,
+  );
+  freeBuf(whole);
+  const bad = [];
+  for (let n = 1; n < doc.length; n++) {
+    const cut = writeBytes(doc.subarray(0, n));
+    const r1 = evaluate(cut.ptr, cut.len, allowAll.ptr, allowAll.len);
+    const r2 = evaluate_addressed(cut.ptr, cut.len, allowAllModule.ptr, allowAllModule.len, pkg.ptr, pkg.len, rule.ptr, rule.len);
+    freeBuf(cut);
+    if (r1 !== -1 || r2 !== -1) bad.push(`${n}:${r1}/${r2}`);
+  }
+  for (const b of [allowAll, allowAllModule, pkg, rule]) freeBuf(b);
+  check(`every truncated prefix (${doc.length - 1}) -> -1 [${bad.join(' ')}]`, bad.length, 0);
+}
+
+// ---------------------------------------------------------------------------
+// 16. the README demo: demo/decide.mjs on the three inputs the GIF shows
+//     prints 1, 0 and -1, and demo/policy.json is still what
+//     tools/rego2ast.py makes of demo/policy.rego (when opa is installed).
+//     decide.mjs loads zig-out/bin/zopa.wasm, so this runs only on the
+//     default artifact.
+// ---------------------------------------------------------------------------
+if (argv[2] === undefined) {
+  const { execFileSync } = await import('node:child_process');
+  const root = new URL('..', import.meta.url);
+  const demoDecide = (input) =>
+    execFileSync('node', ['demo/decide.mjs', input], { cwd: root, encoding: 'utf8' }).split(' ')[0];
+  check('demo: admin DELETE', demoDecide('{"method":"DELETE","user":{"role":"admin"}}'), '1');
+  check('demo: guest DELETE', demoDecide('{"method":"DELETE","user":{"role":"guest"}}'), '0');
+  check('demo: truncated input', demoDecide('{"method":"DELETE","user":'), '-1');
+
+  let rego;
+  try {
+    rego = execFileSync('opa', ['parse', 'demo/policy.rego', '--format', 'json'], { cwd: root });
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    console.log('SKIP  demo: policy.json matches policy.rego (opa not installed)');
+  }
+  if (rego !== undefined) {
+    const ast = execFileSync('python3', ['tools/rego2ast.py'], { cwd: root, input: rego, encoding: 'utf8' });
+    const want = JSON.stringify(JSON.parse(ast));
+    const got = JSON.stringify(JSON.parse(readFileSync(new URL('demo/policy.json', root), 'utf8')));
+    check('demo: policy.json matches policy.rego', got === want, true);
+  }
+}
+
 if (failed > 0) {
   console.error(`\n${failed} test(s) failed`);
   exit(1);
