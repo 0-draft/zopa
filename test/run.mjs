@@ -1418,16 +1418,22 @@ check(
 }
 
 // ---------------------------------------------------------------------------
-// 15. truncated input never decides. Every proper prefix of a valid
-//     document, cut anywhere (inside a string, an escape, a number, a
-//     literal), under a policy that allows everything, through both
-//     entry points. A prefix that parsed far enough to reach the policy
-//     would be a bypass.
+// truncated input never decides. Every proper prefix of a valid
+//     document, cut at every byte (inside a string, an escape, a raw
+//     2- or 4-byte UTF-8 sequence, a number, a literal, after a duplicate
+//     key), under a policy that allows everything, through both entry
+//     points. A prefix that parsed far enough to reach the policy would be
+//     a bypass. Top-level literals and strings are swept too; a top-level
+//     number is not, since `1` is a valid prefix of `12`.
 // ---------------------------------------------------------------------------
 {
-  const doc = enc.encode(
-    '{"method":"DELETE","user":{"role":"admin","tag":"a\\"b\\u00e9","n":-1.5e2,"ok":true,"no":false,"z":null},"xs":[1,2]}',
-  );
+  const docs = [
+    '{"method":"DELETE","user":{"role":"guest","role":"admin","tag":"a\\"b\\u00e9","é𝄞":"é𝄞","n":-1.5e2,"ok":true,"no":false,"z":null},"xs":[1,2]}',
+    'true',
+    'false',
+    'null',
+    '"é𝄞"',
+  ].map((d) => enc.encode(d));
   const allowAll = writeJson({ type: 'value', value: true });
   const allowAllModule = writeJson({
     type: 'module',
@@ -1436,28 +1442,30 @@ check(
   });
   const pkg = writeBytes(enc.encode('authz'));
   const rule = writeBytes(enc.encode('allow'));
-  const whole = writeBytes(doc);
-  check('allow-all policy allows the whole document (evaluate)', evaluate(whole.ptr, whole.len, allowAll.ptr, allowAll.len), 1);
-  check(
-    'allow-all policy allows the whole document (evaluate_addressed)',
-    evaluate_addressed(whole.ptr, whole.len, allowAllModule.ptr, allowAllModule.len, pkg.ptr, pkg.len, rule.ptr, rule.len),
-    1,
-  );
-  freeBuf(whole);
   const bad = [];
-  for (let n = 1; n < doc.length; n++) {
-    const cut = writeBytes(doc.subarray(0, n));
-    const r1 = evaluate(cut.ptr, cut.len, allowAll.ptr, allowAll.len);
-    const r2 = evaluate_addressed(cut.ptr, cut.len, allowAllModule.ptr, allowAllModule.len, pkg.ptr, pkg.len, rule.ptr, rule.len);
-    freeBuf(cut);
-    if (r1 !== -1 || r2 !== -1) bad.push(`${n}:${r1}/${r2}`);
+  let cuts = 0;
+  for (const doc of docs) {
+    const whole = writeBytes(doc);
+    const w1 = evaluate(whole.ptr, whole.len, allowAll.ptr, allowAll.len);
+    const w2 = evaluate_addressed(whole.ptr, whole.len, allowAllModule.ptr, allowAllModule.len, pkg.ptr, pkg.len, rule.ptr, rule.len);
+    freeBuf(whole);
+    // The whole document decides, so the sweep cannot pass by denying all.
+    if (w1 !== 1 || w2 !== 1) bad.push(`whole(${doc.length}):${w1}/${w2}`);
+    for (let n = 1; n < doc.length; n++) {
+      const cut = writeBytes(doc.subarray(0, n));
+      const r1 = evaluate(cut.ptr, cut.len, allowAll.ptr, allowAll.len);
+      const r2 = evaluate_addressed(cut.ptr, cut.len, allowAllModule.ptr, allowAllModule.len, pkg.ptr, pkg.len, rule.ptr, rule.len);
+      freeBuf(cut);
+      cuts++;
+      if (r1 !== -1 || r2 !== -1) bad.push(`${n}/${doc.length}:${r1}/${r2}`);
+    }
   }
   for (const b of [allowAll, allowAllModule, pkg, rule]) freeBuf(b);
-  check(`every truncated prefix (${doc.length - 1}) -> -1 [${bad.join(' ')}]`, bad.length, 0);
+  check(`every truncated prefix (${cuts}) -> -1, every whole document -> 1 [${bad.join(' ')}]`, bad.length, 0);
 }
 
 // ---------------------------------------------------------------------------
-// 16. the README demo: demo/decide.mjs on the three inputs the GIF shows
+// the README demo: demo/decide.mjs on the three inputs the GIF shows
 //     prints 1, 0 and -1, and demo/policy.json is still what
 //     tools/rego2ast.py makes of demo/policy.rego (when opa is installed).
 //     decide.mjs loads zig-out/bin/zopa.wasm, so this runs only on the
